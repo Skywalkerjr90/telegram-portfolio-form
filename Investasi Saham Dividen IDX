@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+  <title>Catat Transaksi</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root{color-scheme:light dark;--bg:var(--tg-theme-bg-color,#f5f7fb);--card:var(--tg-theme-secondary-bg-color,#fff);--text:var(--tg-theme-text-color,#14213d);--hint:var(--tg-theme-hint-color,#687386);--accent:var(--tg-theme-button-color,#1976d2);--accent-text:var(--tg-theme-button-text-color,#fff)}
+    *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px system-ui,-apple-system,Segoe UI,sans-serif}.wrap{max-width:560px;margin:auto;padding:18px}.head{margin:4px 0 18px}.head h1{font-size:24px;margin:0 0 5px}.head p{color:var(--hint);margin:0}.card{background:var(--card);border-radius:18px;padding:17px;box-shadow:0 5px 22px #0000000d}.field{margin:0 0 15px}label{display:block;font-weight:650;margin-bottom:7px}select,input{width:100%;border:1px solid #9aa4b344;border-radius:12px;background:var(--bg);color:var(--text);font:inherit;padding:13px 12px;outline:none}input:focus,select:focus{border-color:var(--accent)}.hidden{display:none}.preview{background:var(--bg);border-radius:12px;padding:12px;margin:3px 0 15px;color:var(--hint);line-height:1.5}.preview strong{color:var(--text)}button{width:100%;border:0;border-radius:12px;background:var(--accent);color:var(--accent-text);font:700 16px system-ui;padding:14px;cursor:pointer}.error{min-height:20px;color:#d32f2f;margin-top:10px;text-align:center}.note{font-size:12px;color:var(--hint);text-align:center;margin-top:12px}
+  </style>
+</head>
+<body><main class="wrap">
+  <header class="head"><h1>Catat Transaksi</h1><p>Isi sekali, periksa ringkasan, lalu kirim ke bot.</p></header>
+  <section class="card">
+    <div class="field"><label for="type">Jenis transaksi</label><select id="type"><option value="DEPOSIT">Deposit</option><option value="BUY">Buy</option><option value="SELL">Sell</option><option value="DIVIDEND">Dividen</option><option value="WITHDRAW">Withdraw</option></select></div>
+    <div class="field hidden" id="tickerField"><label for="ticker">Kode saham</label><input id="ticker" maxlength="4" placeholder="Contoh: BMRI" autocomplete="off" autocapitalize="characters"></div>
+    <div class="field hidden" id="lotsField"><label for="lots">Jumlah lot</label><input id="lots" inputmode="numeric" placeholder="Contoh: 2"></div>
+    <div class="field hidden" id="priceField"><label for="price">Harga per lembar</label><input id="price" inputmode="numeric" placeholder="Contoh: 6150"></div>
+    <div class="field" id="amountField"><label for="amount">Nominal</label><input id="amount" inputmode="numeric" placeholder="Contoh: 1000000"></div>
+    <div class="field"><label for="note">Catatan (opsional)</label><input id="note" maxlength="200" placeholder="Contoh: alokasi Juli"></div>
+    <div class="preview" id="preview"></div>
+    <button id="submit" type="button">Kirim ke Bot</button><div class="error" id="error"></div>
+    <div class="note">Transaksi belum disimpan sebelum Anda menekan konfirmasi di bot.</div>
+  </section>
+  <script>
+    const tg=window.Telegram&&window.Telegram.WebApp; if(tg){tg.ready();tg.expand()}
+    const $=id=>document.getElementById(id), ids=['type','ticker','lots','price','amount','note'];
+    const money=v=>'Rp'+Number(v||0).toLocaleString('id-ID');
+    function update(){const t=$('type').value,trade=t==='BUY'||t==='SELL',stock=trade||t==='DIVIDEND';$('tickerField').classList.toggle('hidden',!stock);$('lotsField').classList.toggle('hidden',!trade);$('priceField').classList.toggle('hidden',!trade);$('amountField').classList.toggle('hidden',stock&&t!=='DIVIDEND');let p='<strong>'+t+'</strong>';if(stock)p+='<br>Saham: '+($('ticker').value.toUpperCase()||'—');if(trade){p+='<br>Jumlah: '+($('lots').value||'—')+' lot';p+='<br>Harga: '+money($('price').value);p+='<br>Nilai bruto: '+money(Number($('lots').value||0)*100*Number($('price').value||0))}else p+='<br>Nominal: '+money($('amount').value);$('preview').innerHTML=p}
+    ids.forEach(id=>$(id).addEventListener(id==='type'?'change':'input',update));
+    $('ticker').addEventListener('input',e=>e.target.value=e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,4));
+    $('submit').onclick=()=>{try{if(!tg)throw Error('Form harus dibuka dari tombol di dalam bot Telegram.');const t=$('type').value,trade=t==='BUY'||t==='SELL',stock=trade||t==='DIVIDEND';const data={type:t,note:$('note').value.trim()};if(stock){data.ticker=$('ticker').value.trim().toUpperCase();if(!/^[A-Z0-9]{4}$/.test(data.ticker))throw Error('Masukkan kode saham 4 karakter.')}if(trade){data.lots=Number($('lots').value);data.price=Number($('price').value);if(!Number.isInteger(data.lots)||data.lots<=0)throw Error('Jumlah lot harus bilangan bulat positif.');if(!Number.isFinite(data.price)||data.price<=0)throw Error('Harga harus lebih besar dari nol.')}else{data.amount=Number($('amount').value);if(!Number.isFinite(data.amount)||data.amount<=0)throw Error('Nominal harus lebih besar dari nol.')}$('error').textContent='';tg.sendData(JSON.stringify(data));tg.close()}catch(e){$('error').textContent=e.message}}; update();
+  </script>
+</main></body></html>
